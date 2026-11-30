@@ -51,11 +51,11 @@ TIMER_FILE="/etc/systemd/system/api-change-ip.timer"
 SERVICE_FILE="/etc/systemd/system/api-change-ip-scheduled.service"
 SCHEDULED=0
 if [[ "$EUID" -ne 0 ]]; then echo "请使用 root 用户运行。"; exit 1; fi
-if [[ "\${1:-}" == "schedule" ]]; then
+if [[ "${1:-}" == "schedule" ]]; then
   command -v systemctl >/dev/null 2>&1 || { echo "系统不支持 systemd。"; exit 1; }
   read -r -p "请输入执行日期（YYYY-MM-DD，例如 2026-12-15）: " RUN_DATE
   read -r -p "请输入执行时间（HH:MM，例如 23:30）: " RUN_TIME
-  RUN_AT="$(date -d "\${RUN_DATE} \${RUN_TIME}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" || { echo "日期或时间格式不正确。"; exit 1; }
+  RUN_AT="$(date -d "${RUN_DATE} ${RUN_TIME}" '+%Y-%m-%d %H:%M:%S' 2>/dev/null)" || { echo "日期或时间格式不正确。"; exit 1; }
   [[ "$(date -d "$RUN_AT" +%s)" -gt "$(date +%s)" ]] || { echo "执行时间必须晚于当前时间。"; exit 1; }
   cat > "$SERVICE_FILE" <<'SERVICE'
 [Unit]
@@ -80,18 +80,18 @@ TIMER
   echo "查看：api-change-ip schedule-list；取消：api-change-ip schedule-cancel"
   exit 0
 fi
-if [[ "\${1:-}" == "schedule-list" ]]; then systemctl list-timers --all api-change-ip.timer; exit 0; fi
-if [[ "\${1:-}" == "schedule-cancel" ]]; then
+if [[ "${1:-}" == "schedule-list" ]]; then systemctl list-timers --all api-change-ip.timer; exit 0; fi
+if [[ "${1:-}" == "schedule-cancel" ]]; then
   systemctl disable --now api-change-ip.timer 2>/dev/null || true
   rm -f "$TIMER_FILE" "$SERVICE_FILE"
   systemctl daemon-reload
   echo "定时任务已取消。"
   exit 0
 fi
-[[ "\${1:-}" == "--scheduled" ]] && SCHEDULED=1
+[[ "${1:-}" == "--scheduled" ]] && SCHEDULED=1
 if [[ ! -r "$CONFIG_FILE" ]]; then echo "配置文件不存在：$CONFIG_FILE"; exit 1; fi
 source "$CONFIG_FILE"
-if [[ -z "\${API_TOKEN:-}" ]]; then echo "配置文件中没有 API_TOKEN。"; exit 1; fi
+if [[ -z "${API_TOKEN:-}" ]]; then echo "配置文件中没有 API_TOKEN。"; exit 1; fi
 mkdir -p /var/lib/api-change-ip
 touch "$LOG_FILE"
 exec >> "$LOG_FILE" 2>&1
@@ -108,7 +108,7 @@ if [[ -z "$OLD_IP" ]]; then echo "获取到的公网 IP 为空。"; exit 1; fi
 echo "当前 IP：$OLD_IP"
 echo "开始请求切换 IP..."
 RESPONSE_FILE="/tmp/api-change-ip-response.$$"
-HTTP_CODE="$(curl -sS -o "$RESPONSE_FILE" -w '%{http_code}' --connect-timeout 10 --max-time 30 -X POST -H "Authorization: Bearer \${API_TOKEN}" "$API_URL")" || {
+HTTP_CODE="$(curl -sS -o "$RESPONSE_FILE" -w '%{http_code}' --connect-timeout 10 --max-time 30 -X POST -H "Authorization: Bearer ${API_TOKEN}" "$API_URL")" || {
   cat "$RESPONSE_FILE" 2>/dev/null || true
   rm -f "$RESPONSE_FILE"
   echo "API 请求失败。"
@@ -121,7 +121,7 @@ echo "等待 IP 切换（最多 5 分钟）..."
 for i in $(seq 1 30); do
   sleep 10
   NEW_IP="$(get_ip 2>/dev/null || true)"
-  echo "第\${i}次检测：\${NEW_IP:-获取失败}"
+  echo "第${i}次检测：${NEW_IP:-获取失败}"
   if [[ -n "$NEW_IP" && "$NEW_IP" != "$OLD_IP" ]]; then echo "IP 已切换：$OLD_IP -> $NEW_IP"; exit 0; fi
 done
 echo "5 分钟内 IP 未变化。"
