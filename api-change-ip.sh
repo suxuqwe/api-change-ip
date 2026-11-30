@@ -56,13 +56,14 @@ if [[ "$EUID" -ne 0 ]]; then echo "请使用 root 用户运行。"; exit 1; fi
 write_timer() {
   local calendar="$1"
   local description="$2"
+  local run_mode="$3"
   command -v systemctl >/dev/null 2>&1 || { echo "系统不支持 systemd，无法使用定时功能。"; exit 1; }
   cat > "$SERVICE_FILE" <<'SERVICE'
 [Unit]
 Description=api-change-ip scheduled execution
 [Service]
 Type=oneshot
-ExecStart=/usr/local/bin/api-change-ip --scheduled
+ExecStart=/usr/local/bin/api-change-ip $run_mode
 SERVICE
   cat > "$TIMER_FILE" <<TIMER
 [Unit]
@@ -95,22 +96,22 @@ if [[ "${1:-}" == "schedule" ]]; then
       read -r -p "请输入执行日期（YYYY-MM-DD）：" RUN_DATE
       RUN_AT="$(date -d "$RUN_DATE $RUN_TIME" '+%Y-%m-%d %H:%M:00' 2>/dev/null)" || { echo "日期格式错误。"; exit 1; }
       [[ "$(date -d "$RUN_AT" +%s)" -gt "$(date +%s)" ]] || { echo "执行时间必须晚于当前时间。"; exit 1; }
-      write_timer "$RUN_AT" "One-time api-change-ip execution"
+      write_timer "$RUN_AT" "One-time api-change-ip execution" "--scheduled-once"
       ;;
     2)
-      write_timer "*-*-* $RUN_TIME:00" "Daily api-change-ip execution"
+      write_timer "*-*-* $RUN_TIME:00" "Daily api-change-ip execution" "--scheduled"
       ;;
     3)
       echo "星期：1)周一 2)周二 3)周三 4)周四 5)周五 6)周六 7)周日"
       read -r -p "请选择星期 [1-7]：" WEEKDAY
       DAYS=(Mon Tue Wed Thu Fri Sat Sun)
       [[ "$WEEKDAY" =~ ^[1-7]$ ]] || { echo "星期选项错误。"; exit 1; }
-      write_timer "${DAYS[$((WEEKDAY-1))]} *-*-* $RUN_TIME:00" "Weekly api-change-ip execution"
+      write_timer "${DAYS[$((WEEKDAY-1))]} *-*-* $RUN_TIME:00" "Weekly api-change-ip execution" "--scheduled"
       ;;
     4)
       read -r -p "请输入每月几号 [1-31]：" MONTHDAY
       [[ "$MONTHDAY" =~ ^([1-9]|[12][0-9]|3[01])$ ]] || { echo "日期必须是 1 到 31。"; exit 1; }
-      write_timer "*-*-$MONTHDAY $RUN_TIME:00" "Monthly api-change-ip execution"
+      write_timer "*-*-$MONTHDAY $RUN_TIME:00" "Monthly api-change-ip execution" "--scheduled"
       ;;
     *)
       echo "无效选项。"
