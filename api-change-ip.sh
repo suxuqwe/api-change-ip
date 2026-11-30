@@ -58,7 +58,7 @@ write_timer() {
   local description="$2"
   local run_mode="$3"
   command -v systemctl >/dev/null 2>&1 || { echo "系统不支持 systemd，无法使用定时功能。"; exit 1; }
-  cat > "$SERVICE_FILE" <<'SERVICE'
+  cat > "$SERVICE_FILE" <<SERVICE
 [Unit]
 Description=api-change-ip scheduled execution
 [Service]
